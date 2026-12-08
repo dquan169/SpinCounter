@@ -1,0 +1,42 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt XcodeGen và tạo dự án
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Biên dịch ứng dụng (Unsigned)
+        run: |
+          xcodebuild -project SpinCounter.xcodeproj \
+            -scheme SpinCounter \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Đóng gói thành file IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/SpinCounter.app Payload/
+          zip -r SpinCounter.ipa Payload
+
+      - name: Xuất file IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpinCounter-IPA
+          path: SpinCounter.ipa
